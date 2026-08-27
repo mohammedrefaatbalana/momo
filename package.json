@@ -1,0 +1,8 @@
+{
+  "name": "momo-store",
+  "version": "1.0.0",
+  "description": "momo clothing store",
+  "scripts": {
+    "start": "npx serve . -l 3000"
+  }
+}
