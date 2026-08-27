@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>momo — لوحة التحكم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0a; --bg2: #111; --bg3: #1a1a1a;
+      --surface: #1f1f1f; --border: #2a2a2a;
+      --gold: #c9a96e; --gold-light: #e8c98a;
+      --white: #f5f5f0; --muted: #888; --text: #e8e8e0;
+      --red: #e74c3c; --green: #2ecc71;
+      --font-serif: 'Cormorant Garamond', serif;
+      --font-sans: 'Inter', sans-serif;
+      --radius: 12px; --transition: 0.3s ease;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-sans); min-height: 100vh; }
+    a { text-decoration: none; color: inherit; }
+    button { cursor: pointer; border: none; background: none; font-family: inherit; }
+    input, textarea, select { font-family: inherit; }
+
+    /* ===== LOGIN PAGE ===== */
+    .login-page {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at center, #1a1208 0%, #0a0a0a 70%);
+    }
+    .login-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 50px 44px;
+      width: 100%; max-width: 420px;
+      text-align: center;
+    }
+    .login-logo { font-family: var(--font-serif); font-size: 42px; font-weight: 300; letter-spacing: 8px; color: var(--white); margin-bottom: 6px; }
+    .login-sub { font-size: 13px; color: var(--muted); margin-bottom: 36px; letter-spacing: 1px; }
+    .form-group { margin-bottom: 18px; text-align: right; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.5px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 13px 16px;
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: var(--radius); color: var(--text);
+      font-size: 14px; transition: var(--transition);
+      direction: rtl;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--gold); }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 13px 28px; border-radius: 50px;
+      font-size: 14px; font-weight: 500; transition: var(--transition); cursor: pointer;
+    }
+    .btn-gold { background: var(--gold); color: #000; }
+    .btn-gold:hover { background: var(--gold-light); transform: translateY(-2px); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+    .btn-red { background: rgba(231,76,60,0.15); color: var(--red); border: 1px solid rgba(231,76,60,0.3); padding: 8px 16px; border-radius: 8px; font-size: 13px; }
+    .btn-red:hover { background: rgba(231,76,60,0.25); }
+    .btn-edit { background: rgba(201,169,110,0.1); color: var(--gold); border: 1px solid rgba(201,169,110,0.3); padding: 8px 16px; border-radius: 8px; font-size: 13px; }
+    .btn-edit:hover { background: rgba(201,169,110,0.2); }
+    .login-error { color: var(--red); font-size: 13px; margin-top: 12px; display: none; }
+
+    /* ===== ADMIN LAYOUT ===== */
+    .admin-layout { display: none; min-height: 100vh; }
+    .admin-sidebar {
+      position: fixed; top: 0; right: 0; bottom: 0;
+      width: 240px; background: var(--bg2);
+      border-left: 1px solid var(--border);
+      padding: 30px 0; z-index: 100;
+    }
+    .sidebar-logo { font-family: var(--font-serif); font-size: 26px; letter-spacing: 5px; color: var(--white); text-align: center; padding: 0 20px 30px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+    .sidebar-logo span { display: block; font-family: var(--font-sans); font-size: 11px; letter-spacing: 1px; color: var(--gold); margin-top: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 13px 24px; font-size: 14px; color: var(--muted);
+      transition: var(--transition); cursor: pointer;
+      border-right: 3px solid transparent;
+    }
+    .nav-item:hover { color: var(--white); background: rgba(255,255,255,0.03); }
+    .nav-item.active { color: var(--white); border-right-color: var(--gold); background: rgba(201,169,110,0.05); }
+    .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .sidebar-footer { position: absolute; bottom: 20px; left: 0; right: 0; padding: 0 16px; }
+    .admin-main {
+      margin-right: 240px;
+      padding: 30px;
+      min-height: 100vh;
+    }
+    .admin-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .page-title { font-family: var(--font-serif); font-size: 32px; font-weight: 300; color: var(--white); }
+    .admin-badge { background: rgba(201,169,110,0.15); border: 1px solid rgba(201,169,110,0.3); color: var(--gold); font-size: 12px; padding: 5px 12px; border-radius: 50px; }
+
+    /* ===== TABS ===== */
+    .tab-page { display: none; }
+    .tab-page.active { display: block; }
+
+    /* ===== STATS CARDS ===== */
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 22px;
+      transition: var(--transition);
+    }
+    .stat-box:hover { border-color: #333; transform: translateY(-2px); }
+    .stat-box-num { font-family: var(--font-serif); font-size: 36px; color: var(--gold); font-weight: 300; }
+    .stat-box-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* ===== PRODUCT TABLE ===== */
+    .section-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; margin-bottom: 24px;
+    }
+    .section-card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 24px; border-bottom: 1px solid var(--border);
+    }
+    .section-card-header h3 { font-size: 16px; font-weight: 500; }
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 14px 20px; text-align: right; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.5px; border-bottom: 1px solid var(--border); background: var(--bg3); }
+    td { padding: 16px 20px; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .product-thumb { width: 50px; height: 55px; border-radius: 8px; object-fit: cover; background: var(--bg3); }
+    .price-cell { color: var(--gold); font-family: var(--font-serif); font-size: 17px; }
+    .old-price-cell { color: var(--muted); font-size: 12px; text-decoration: line-through; }
+    .badge-cell { display: inline-block; background: rgba(201,169,110,0.15); color: var(--gold); font-size: 11px; padding: 3px 10px; border-radius: 50px; }
+    .no-badge { color: var(--muted); font-size: 12px; }
+    .action-btns { display: flex; gap: 8px; }
+    .empty-state { text-align: center; padding: 50px; color: var(--muted); font-size: 14px; }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      z-index: 1000; opacity: 0; pointer-events: none; transition: var(--transition);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 36px; width: 100%; max-width: 500px;
+      transform: translateY(20px); transition: var(--transition);
+    }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .modal-header h3 { font-family: var(--font-serif); font-size: 24px; font-weight: 300; }
+    .modal-close { width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+    .modal-close:hover { border-color: var(--red); color: var(--red); }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+    .img-preview { width: 100%; height: 160px; border-radius: var(--radius); background: var(--bg3); border: 2px dashed var(--border); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 13px; margin-bottom: 12px; overflow: hidden; cursor: pointer; transition: var(--transition); }
+    .img-preview:hover { border-color: var(--gold); }
+    .img-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .file-input-wrap { position: relative; }
+    .file-input-wrap input[type=file] { display: none; }
+    .file-label { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 13px 16px; background: var(--bg3); border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); font-size: 14px; cursor: pointer; transition: var(--transition); }
+    .file-label:hover { border-color: var(--gold); color: var(--gold); }
+    .file-label svg { width: 18px; height: 18px; }
+
+    /* ===== TOAST ===== */
+    .toast {
+      position: fixed; bottom: 24px; left: 24px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-right: 3px solid var(--gold);
+      color: var(--text); padding: 14px 22px; border-radius: var(--radius);
+      font-size: 14px; z-index: 2000;
+      transform: translateY(100px); opacity: 0; transition: var(--transition);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.error { border-right-color: var(--red); }
+
+    /* ===== CONFIRM DIALOG ===== */
+    .confirm-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 2000; display: none;
+      align-items: center; justify-content: center;
+    }
+    .confirm-overlay.open { display: flex; }
+    .confirm-box {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 16px; padding: 30px; text-align: center; max-width: 340px; width: 90%;
+    }
+    .confirm-box h4 { font-size: 18px; margin-bottom: 10px; }
+    .confirm-box p { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+    .confirm-btns { display: flex; gap: 10px; justify-content: center; }
+
+    @media (max-width: 768px) {
+      .admin-sidebar { display: none; }
+      .admin-main { margin-right: 0; padding: 16px; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== LOGIN PAGE ===== -->
+<div class="login-page" id="login-page">
+  <div class="login-box">
+    <div class="login-logo">momo</div>
+    <div class="login-sub">Admin Panel • لوحة التحكم</div>
+    <div class="form-group">
+      <label>اسم المستخدم</label>
+      <input type="text" id="login-username" placeholder="admin" />
+    </div>
+    <div class="form-group">
+      <label>كلمة المرور</label>
+      <input type="password" id="login-password" placeholder="••••••••" />
+    </div>
+    <button class="btn btn-gold" style="width:100%;margin-top:8px" onclick="doLogin()">دخول</button>
+    <div class="login-error" id="login-error">❌ اسم المستخدم أو كلمة المرور غلط</div>
+  </div>
+</div>
+
+<!-- ===== ADMIN LAYOUT ===== -->
+<div class="admin-layout" id="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="sidebar-logo">momo <span>Admin Panel</span></div>
+    <nav>
+      <div class="nav-item active" onclick="switchTab('dashboard', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        الرئيسية
+      </div>
+      <div class="nav-item" onclick="switchTab('products', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        المنتجات
+      </div>
+      <div class="nav-item" onclick="switchTab('add', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        إضافة منتج
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="index.html" target="_blank" class="btn btn-outline" style="width:100%;justify-content:center;border-radius:10px;padding:11px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        مشاهدة الموقع
+      </a>
+      <button onclick="doLogout()" class="btn btn-red" style="width:100%;margin-top:10px;justify-content:center;border-radius:10px;padding:11px">
+        تسجيل الخروج
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <h1 class="page-title" id="page-title-text">لوحة التحكم</h1>
+      <span class="admin-badge">👑 Admin</span>
+    </div>
+
+    <!-- DASHBOARD TAB -->
+    <div class="tab-page active" id="tab-dashboard">
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-box-num" id="stat-products">0</div>
+          <div class="stat-box-label">إجمالي المنتجات</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-num" id="stat-discounted">0</div>
+          <div class="stat-box-label">منتجات بخصم</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-num" id="stat-avg">0</div>
+          <div class="stat-box-label">متوسط السعر (ج.م)</div>
+        </div>
+      </div>
+      <div class="section-card">
+        <div class="section-card-header">
+          <h3>آخر المنتجات المضافة</h3>
+          <button class="btn btn-gold" onclick="switchTab('add', document.querySelector('[onclick*=add]'))">+ إضافة منتج</button>
+        </div>
+        <table>
+          <thead><tr><th>المنتج</th><th>الاسم</th><th>السعر</th><th>إجراء</th></tr></thead>
+          <tbody id="dashboard-recent"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PRODUCTS TAB -->
+    <div class="tab-page" id="tab-products">
+      <div class="section-card">
+        <div class="section-card-header">
+          <h3>كل المنتجات (<span id="products-count">0</span>)</h3>
+          <button class="btn btn-gold" onclick="switchTab('add', document.querySelector('[onclick*=add]'))">+ إضافة منتج</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>صورة</th>
+              <th>الاسم</th>
+              <th>السعر</th>
+              <th>السعر القديم</th>
+              <th>الـ Badge</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="products-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ADD PRODUCT TAB -->
+    <div class="tab-page" id="tab-add">
+      <div class="section-card" style="max-width:600px">
+        <div class="section-card-header">
+          <h3 id="add-form-title">إضافة منتج جديد</h3>
+        </div>
+        <div style="padding:28px">
+          <div class="img-preview" id="img-preview" onclick="document.getElementById('p-img-file').click()">
+            <div style="text-align:center">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:36px;height:36px;margin-bottom:8px;opacity:0.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <div>اضغط لاختيار صورة من جهازك</div>
+            </div>
+          </div>
+          <div class="form-group file-input-wrap">
+            <input type="file" id="p-img-file" accept="image/*" onchange="handleFileAdd(this)" />
+            <label for="p-img-file" class="file-label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span id="p-img-label">اختر صورة من الجهاز</span>
+            </label>
+          </div>
+          <div class="form-group">
+            <label>اسم المنتج</label>
+            <input type="text" id="p-name" placeholder="مثال: قميص أوفرسايز أبيض" />
+          </div>
+          <div class="form-group">
+            <label>السعر (ج.م)</label>
+            <input type="number" id="p-price" placeholder="500" min="0" />
+          </div>
+          <div class="form-group">
+            <label>السعر القديم (اتركه فاضي لو مفيش خصم)</label>
+            <input type="number" id="p-oldprice" placeholder="700" min="0" />
+          </div>
+          <div class="form-group">
+            <label>الـ Badge (اتركه فاضي لو مش محتاج)</label>
+            <input type="text" id="p-badge" placeholder="جديد / خصم / الأكثر مبيعاً" />
+          </div>
+          <div style="display:flex;gap:10px;margin-top:8px">
+            <button class="btn btn-gold" onclick="saveProduct()">💾 حفظ المنتج</button>
+            <button class="btn btn-outline" onclick="clearForm()">مسح</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ===== EDIT MODAL ===== -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>تعديل المنتج</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="img-preview" id="edit-img-preview" onclick="document.getElementById('e-img-file').click()">
+      <div style="text-align:center">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:36px;height:36px;margin-bottom:8px;opacity:0.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <div>اضغط لتغيير الصورة</div>
+      </div>
+    </div>
+    <div class="form-group file-input-wrap">
+      <input type="file" id="e-img-file" accept="image/*" onchange="handleFileEdit(this)" />
+      <label for="e-img-file" class="file-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span id="e-img-label">اختر صورة من الجهاز</span>
+      </label>
+    </div>
+    <div class="form-group"><label>الاسم</label><input type="text" id="e-name" /></div>
+    <div class="form-group"><label>السعر (ج.م)</label><input type="number" id="e-price" min="0" /></div>
+    <div class="form-group"><label>السعر القديم</label><input type="number" id="e-oldprice" min="0" /></div>
+    <div class="form-group"><label>الـ Badge</label><input type="text" id="e-badge" /></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">إلغاء</button>
+      <button class="btn btn-gold" onclick="updateProduct()">حفظ التعديلات</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CONFIRM DELETE ===== -->
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <h4>🗑️ حذف المنتج؟</h4>
+    <p>هل أنت متأكد؟ مش هيتراجع فيه</p>
+    <div class="confirm-btns">
+      <button class="btn btn-outline" onclick="document.getElementById('confirm-overlay').classList.remove('open')">إلغاء</button>
+      <button class="btn btn-red" id="confirm-delete-btn">حذف</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOAST ===== -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ===== AUTH =====
+  const ADMIN_USER = "admin";
+  const ADMIN_PASS = "momo2025";
+
+  function doLogin() {
+    const u = document.getElementById("login-username").value.trim();
+    const p = document.getElementById("login-password").value.trim();
+    if (u === ADMIN_USER && p === ADMIN_PASS) {
+      document.getElementById("login-page").style.display = "none";
+      document.getElementById("admin-layout").style.display = "flex";
+      refreshAll();
+    } else {
+      document.getElementById("login-error").style.display = "block";
+      document.getElementById("login-password").value = "";
+    }
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Enter") doLogin();
+  });
+
+  function doLogout() {
+    document.getElementById("login-page").style.display = "flex";
+    document.getElementById("admin-layout").style.display = "none";
+    document.getElementById("login-username").value = "";
+    document.getElementById("login-password").value = "";
+  }
+
+  // ===== PRODUCTS DATA =====
+  const defaultProducts = [
+    { id: 1, name: "تيرتلنك أسود كلاسيك", category: "men", price: 450, oldPrice: null, badge: null, img: "images/product2.png" },
+    { id: 2, name: "قميص أوفرسايز أبيض", category: "men", price: 520, oldPrice: null, badge: "الأكثر مبيعاً", img: "images/product4.png" },
+    { id: 3, name: "جاكيت ستريت داكن", category: "men", price: 980, oldPrice: 1300, badge: "خصم", img: "images/product1.png" },
+    { id: 4, name: "بليزر رجالي بيج", category: "men", price: 1200, oldPrice: 1600, badge: "جديد", img: "images/product1.png" },
+  ];
+
+  function getProducts() {
+    const s = localStorage.getItem("momo-products");
+    return s ? JSON.parse(s) : defaultProducts;
+  }
+  function saveProducts(arr) {
+    localStorage.setItem("momo-products", JSON.stringify(arr));
+  }
+
+  // ===== TABS =====
+  function switchTab(name, el) {
+    document.querySelectorAll(".tab-page").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+    document.getElementById("tab-" + name).classList.add("active");
+    if (el) el.classList.add("active");
+    const titles = { dashboard: "لوحة التحكم", products: "إدارة المنتجات", add: "إضافة منتج" };
+    document.getElementById("page-title-text").textContent = titles[name];
+    if (name === "add" && !editingId) clearForm();
+    refreshAll();
+  }
+
+  // ===== REFRESH ALL =====
+  function refreshAll() {
+    const products = getProducts();
+    refreshDashboard(products);
+    refreshProductsTable(products);
+  }
+
+  // ===== DASHBOARD =====
+  function refreshDashboard(products) {
+    document.getElementById("stat-products").textContent = products.length;
+    document.getElementById("stat-discounted").textContent = products.filter(p => p.oldPrice).length;
+    const avg = products.length ? Math.round(products.reduce((a, p) => a + p.price, 0) / products.length) : 0;
+    document.getElementById("stat-avg").textContent = avg.toLocaleString("ar-EG");
+    const recent = [...products].reverse().slice(0, 5);
+    document.getElementById("dashboard-recent").innerHTML = recent.map(p => `
+      <tr>
+        <td><img src="${p.img}" class="product-thumb" onerror="this.style.opacity=0.3" /></td>
+        <td>${p.name}</td>
+        <td class="price-cell">${p.price.toLocaleString("ar-EG")} ج.م</td>
+        <td><div class="action-btns">
+          <button class="btn-edit" onclick="openEdit(${p.id})">✏️ تعديل</button>
+          <button class="btn-red" onclick="askDelete(${p.id})">🗑️ حذف</button>
+        </div></td>
+      </tr>
+    `).join("");
+  }
+
+  // ===== PRODUCTS TABLE =====
+  function refreshProductsTable(products) {
+    document.getElementById("products-count").textContent = products.length;
+    const tbody = document.getElementById("products-table-body");
+    if (!products.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-state">لا توجد منتجات بعد — أضف منتج جديد!</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = products.map(p => `
+      <tr>
+        <td><img src="${p.img}" class="product-thumb" onerror="this.style.opacity=0.3" /></td>
+        <td><strong>${p.name}</strong></td>
+        <td class="price-cell">${p.price.toLocaleString("ar-EG")} ج.م</td>
+        <td>${p.oldPrice ? `<span class="old-price-cell">${p.oldPrice.toLocaleString("ar-EG")} ج.م</span>` : '<span class="no-badge">—</span>'}</td>
+        <td>${p.badge ? `<span class="badge-cell">${p.badge}</span>` : '<span class="no-badge">—</span>'}</td>
+        <td><div class="action-btns">
+          <button class="btn-edit" onclick="openEdit(${p.id})">✏️ تعديل</button>
+          <button class="btn-red" onclick="askDelete(${p.id})">🗑️ حذف</button>
+        </div></td>
+      </tr>
+    `).join("");
+  }
+
+  // ===== ADD PRODUCT =====
+  let editingId = null;
+  let addImgBase64 = null;
+  let editImgBase64 = null;
+
+  function handleFileAdd(input) {
+    const file = input.files[0];
+    if (!file) return;
+    document.getElementById("p-img-label").textContent = file.name;
+    const reader = new FileReader();
+    reader.onload = e => {
+      addImgBase64 = e.target.result;
+      document.getElementById("img-preview").innerHTML = `<img src="${addImgBase64}" />`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleFileEdit(input) {
+    const file = input.files[0];
+    if (!file) return;
+    document.getElementById("e-img-label").textContent = file.name;
+    const reader = new FileReader();
+    reader.onload = e => {
+      editImgBase64 = e.target.result;
+      document.getElementById("edit-img-preview").innerHTML = `<img src="${editImgBase64}" />`;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveProduct() {
+    const name = document.getElementById("p-name").value.trim();
+    const price = parseFloat(document.getElementById("p-price").value);
+    const oldPrice = parseFloat(document.getElementById("p-oldprice").value) || null;
+    const badge = document.getElementById("p-badge").value.trim() || null;
+    const img = addImgBase64 || "images/product1.png";
+    if (!name || !price) { showToast("❌ الاسم والسعر مطلوبين", true); return; }
+    const products = getProducts();
+    const newId = products.length ? Math.max(...products.map(p => p.id)) + 1 : 1;
+    products.push({ id: newId, name, category: "men", price, oldPrice, badge, img });
+    saveProducts(products);
+    clearForm();
+    showToast("✅ تم إضافة المنتج بنجاح!");
+    refreshAll();
+  }
+
+  function clearForm() {
+    editingId = null;
+    addImgBase64 = null;
+    document.getElementById("add-form-title").textContent = "إضافة منتج جديد";
+    ["p-name","p-price","p-oldprice","p-badge"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("p-img-file").value = "";
+    document.getElementById("p-img-label").textContent = "اختر صورة من الجهاز";
+    document.getElementById("img-preview").innerHTML = `<div style="text-align:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:36px;height:36px;margin-bottom:8px;opacity:0.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div>اضغط لاختيار صورة من جهازك</div></div>`;
+  }
+
+  // ===== EDIT PRODUCT =====
+  function openEdit(id) {
+    const products = getProducts();
+    const p = products.find(x => x.id === id);
+    if (!p) return;
+    editingId = id;
+    editImgBase64 = p.img || null;
+    document.getElementById("e-name").value = p.name;
+    document.getElementById("e-price").value = p.price;
+    document.getElementById("e-oldprice").value = p.oldPrice || "";
+    document.getElementById("e-badge").value = p.badge || "";
+    document.getElementById("e-img-file").value = "";
+    document.getElementById("e-img-label").textContent = "اختر صورة من الجهاز";
+    const prev = document.getElementById("edit-img-preview");
+    prev.innerHTML = p.img ? `<img src="${p.img}" />` : `<div style="text-align:center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:36px;height:36px;margin-bottom:8px;opacity:0.4"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg><div>اضغط لتغيير الصورة</div></div>`;
+    document.getElementById("edit-modal").classList.add("open");
+  }
+
+  function updateProduct() {
+    const name = document.getElementById("e-name").value.trim();
+    const price = parseFloat(document.getElementById("e-price").value);
+    const oldPrice = parseFloat(document.getElementById("e-oldprice").value) || null;
+    const badge = document.getElementById("e-badge").value.trim() || null;
+    const img = editImgBase64 || "images/product1.png";
+    if (!name || !price) { showToast("❌ الاسم والسعر مطلوبين", true); return; }
+    const products = getProducts();
+    const idx = products.findIndex(p => p.id === editingId);
+    if (idx === -1) return;
+    products[idx] = { ...products[idx], name, price, oldPrice, badge, img };
+    saveProducts(products);
+    closeModal();
+    showToast("✅ تم تعديل المنتج بنجاح!");
+    refreshAll();
+  }
+
+  function closeModal() {
+    document.getElementById("edit-modal").classList.remove("open");
+    editingId = null;
+  }
+
+  // ===== DELETE PRODUCT =====
+  let deleteTargetId = null;
+  function askDelete(id) {
+    deleteTargetId = id;
+    document.getElementById("confirm-overlay").classList.add("open");
+  }
+  document.getElementById("confirm-delete-btn").onclick = () => {
+    const products = getProducts().filter(p => p.id !== deleteTargetId);
+    saveProducts(products);
+    document.getElementById("confirm-overlay").classList.remove("open");
+    showToast("🗑️ تم حذف المنتج");
+    refreshAll();
+  };
+
+  // ===== TOAST =====
+  function showToast(msg, isError = false) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.className = "toast" + (isError ? " error" : "");
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 3000);
+  }
+
+  // close modal on overlay click
+  document.getElementById("edit-modal").addEventListener("click", function(e) {
+    if (e.target === this) closeModal();
+  });
+</script>
+</body>
+</html>
